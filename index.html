@@ -14,11 +14,15 @@
   <script defer src="js/repositories/loanData.js"></script>
   <script defer src="js/repositories/equipmentRepository.js"></script>
   <script defer src="js/repositories/itemRepository.js"></script>
+  <script defer src="js/repositories/catalogRepository.js"></script>
+  <script defer src="js/services/backup.js"></script>
   <script defer src="js/utils/report.js"></script>
   <script defer src="js/ui/render.js"></script>
   <script defer src="js/ui/tabs.js"></script>
   <script defer src="js/ui/messages.js"></script>
   <script defer src="js/ui/listControls.js"></script>
+  <script defer src="js/ui/equipmentDetails.js"></script>
+  <script defer src="js/ui/management.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -32,7 +36,7 @@
       <div class="summary-grid"><div>登録備品<strong id="stat-equipment">0</strong></div><div>予約中<strong id="stat-reserved">0</strong></div><div>貸出中<strong id="stat-borrowed">0</strong></div><div>返却済<strong id="stat-returned">0</strong></div></div>
     </section>
     <section class="panel list-panel" aria-labelledby="list-title">
-      <div class="search-toolbar"><div class="search-controls"><div class="search-field"><label for="equipment-search">備品名で検索</label><input id="equipment-search" type="search" placeholder="例：ノートPC" aria-describedby="search-help"></div><div class="search-field"><label for="borrower-search">利用者名で検索</label><input id="borrower-search" type="search" placeholder="例：山田 太郎" aria-describedby="search-help"></div><button id="clear-search" class="button button-secondary" type="button">検索をクリア</button></div><p id="search-help" class="form-note">両方入力すると、両方の条件に一致するものを表示します。現在の利用者は「貸出中」タブで確認できます。</p></div>
+      <div class="search-toolbar"><div class="search-controls"><div class="search-field"><label for="equipment-search">備品名で検索</label><input id="equipment-search" type="search" placeholder="例：ノートPC" aria-describedby="search-help"></div><div class="search-field"><label for="borrower-search">利用者名で検索</label><input id="borrower-search" type="search" placeholder="例：山田 太郎" aria-describedby="search-help"></div><div class="search-field"><label for="category-search">カテゴリー</label><select id="category-search"><option value="">すべてのカテゴリー</option></select></div><div class="search-field"><label for="catalog-kind">備品一覧の表示</label><select id="catalog-kind"><option value="all">単品とセット</option><option value="single">単品のみ</option><option value="set">セットのみ</option></select></div><button id="clear-search" class="button button-secondary" type="button">検索をクリア</button></div><p id="search-help" class="form-note">両方入力すると、両方の条件に一致するものを表示します。現在の利用者は「貸出中」タブで確認できます。</p></div>
       <div class="status-tabs" role="tablist" aria-label="貸出・予約の状況">
         <button id="tab-reserved" class="status-tab" type="button" role="tab" data-status="reserved" aria-controls="loan-panel" aria-selected="true">予約中 <span id="count-reserved" class="tab-count">0</span></button>
         <button id="tab-borrowed" class="status-tab" type="button" role="tab" data-status="borrowed" aria-controls="loan-panel" aria-selected="false" tabindex="-1">貸出中 <span id="count-borrowed" class="tab-count">0</span></button>
@@ -41,7 +45,7 @@
       <div id="loan-panel" role="tabpanel" aria-labelledby="tab-reserved" tabindex="0">
       <div class="list-heading"><div><h2 id="list-title">予約中の備品</h2><p id="list-description" class="section-description">利用開始日の近い予約から表示します。</p></div><span id="item-count" class="count">0件</span></div>
       <div id="batch-loan-toolbar" class="batch-toolbar"><label><input id="select-all-reservations" type="checkbox"> 表示中の貸出可能な予約をすべて選択</label><button id="start-selected" class="button button-primary" type="button" disabled>選択した予約をまとめて貸出（0件）</button></div>
-      <div id="empty-state" class="empty-state"><div class="empty-icon" aria-hidden="true">□</div><h3 id="empty-title">予約中の備品はありません</h3><p id="empty-description">「予約・貸出を登録する」から新しい予約を登録できます。</p></div>
+      <div id="batch-return-toolbar" class="batch-toolbar" hidden><label><input id="select-all-returns" type="checkbox"> 表示中の貸出をすべて選択</label><button id="return-selected" class="button button-primary" type="button" disabled>選択した備品をまとめて返却（0件）</button></div><div id="empty-state" class="empty-state"><div class="empty-icon" aria-hidden="true">□</div><h3 id="empty-title">予約中の備品はありません</h3><p id="empty-description">「予約・貸出を登録する」から新しい予約を登録できます。</p></div>
       <div id="table-container" class="table-container" hidden>
         <table id="loan-table" class="list-table"><caption class="visually-hidden">備品の利用者・期間・状態・返却日時・操作</caption><thead><tr><th scope="col">備品名</th><th scope="col">借りる人</th><th scope="col">利用開始日</th><th scope="col">返却予定日</th><th scope="col">状態</th><th id="returned-at-heading" scope="col">返却日時</th><th id="action-heading" scope="col">操作</th></tr></thead><tbody id="item-list"></tbody></table>
       </div>
@@ -53,7 +57,7 @@
     </section>
     <section id="equipment-section" class="panel equipment-panel" aria-labelledby="equipment-title">
       <h2 id="equipment-title">備品名の登録</h2>
-      <p class="section-description">登録した備品を予約ページで選択できます。複数台ある場合は「PC-01」「PC-02」のように名前を分けてください。</p>
+      <p class="section-description">登録した備品を予約ページで選択できます。カテゴリー・写真・メモの登録と履歴の確認は、備品ごとの詳細ボタンから行えます。複数台ある場合は「PC-01」「PC-02」のように名前を分けてください。</p>
       <form id="equipment-form" class="equipment-form" novalidate>
         <div class="field"><label for="equipment-name">備品名 <span class="required">必須</span></label><input id="equipment-name" name="equipmentName" required maxlength="100" placeholder="例：ノートPC-01" aria-describedby="equipment-error"><p id="equipment-error" class="field-error" hidden></p></div>
         <button id="equipment-register-button" class="button button-primary" type="submit">備品を登録する</button>
@@ -63,6 +67,17 @@
       <p id="equipment-empty" class="section-description">備品はまだ登録されていません。</p>
       <ul id="equipment-list" class="equipment-list" aria-label="登録済みの備品"></ul>
     </section>
+    <section class="panel management-panel" aria-labelledby="users-title">
+      <h2 id="users-title">利用者の名前の登録</h2>
+      <form id="user-form" class="equipment-form"><div class="field"><label for="user-name">利用者名</label><input id="user-name" required maxlength="100"></div><button class="button button-primary" type="submit">利用者を登録する</button></form><ul id="user-list" class="equipment-list"></ul>
+    </section>
+    <section class="panel management-panel" aria-labelledby="sets-title">
+      <h2 id="sets-title">備品セットの作成</h2><p class="section-description">2点以上を組み合わせます。貸出時は構成備品をまとめて選択します。既存セットは「編集」から変更できます。</p>
+      <form id="set-form"><input id="set-id" type="hidden"><div class="search-controls"><div class="field"><label for="set-name">セット名</label><input id="set-name" required maxlength="100"></div><div class="field"><label for="set-category">セットのカテゴリー</label><input id="set-category" maxlength="100" placeholder="例：出張用"></div></div><fieldset><legend>セットに含める備品（2点以上）</legend><div id="set-members" class="member-options"></div></fieldset><div class="submit-actions"><button id="reset-set" class="button button-secondary" type="button">入力をクリア</button><button class="button button-primary" type="submit">セットを保存する</button></div></form><ul id="set-list" class="equipment-list"></ul>
+    </section>
+    <section class="panel management-panel" aria-labelledby="backup-title"><h2 id="backup-title">ローカルファイルのバックアップ</h2><p class="section-description">備品・利用者・セット・写真・メモ・全履歴をJSONファイルに保存します。復元すると現在のデータを置き換えます。</p><div class="submit-actions"><button id="backup-export" class="button button-primary" type="button">バックアップを保存</button><label class="button button-secondary" for="backup-file">バックアップファイルを選択</label><input id="backup-file" type="file" accept=".json,application/json"></div></section>
+    <dialog id="restore-dialog" aria-labelledby="restore-title"><h2 id="restore-title">バックアップを復元</h2><p id="restore-preview"></p><p>現在のデータを置き換えます。必要なデータは先にバックアップしてください。</p><div class="submit-actions"><button id="restore-cancel" type="button" class="button button-secondary">キャンセル</button><button id="restore-confirm" type="button" class="button button-primary">この内容で復元する</button></div></dialog>
+    <dialog id="detail-dialog" aria-labelledby="detail-title"><div class="calendar-titlebar"><h2 id="detail-title">備品の詳細・貸出履歴</h2><button id="detail-close" class="button" type="button">閉じる</button></div><form id="detail-form"><input id="detail-id" type="hidden"><div class="field"><label for="detail-category">カテゴリー</label><input id="detail-category" maxlength="100" placeholder="例：PC"></div><div class="field"><label for="detail-memo">メモ</label><textarea id="detail-memo" rows="4" maxlength="2000"></textarea></div><div class="field"><label for="detail-photo">写真（JPEG・PNG・WebP、10MBまで）</label><input id="detail-photo" type="file" accept="image/jpeg,image/png,image/webp"><p class="form-note">写真は保存用に縮小され、バックアップにも含まれます。</p><img id="detail-photo-preview" class="equipment-photo" alt="備品の写真" hidden><button id="detail-photo-remove" class="button button-secondary" type="button">写真を削除</button></div><button class="button button-primary" type="submit">詳細を保存する</button><p id="detail-error" class="field-error" role="alert" hidden></p></form><h3>この備品の貸出・予約履歴</h3><p>日時はこの端末の時刻で表示します。</p><div id="equipment-history" class="history-list"></div></dialog>
     <footer>データはこのブラウザに保存されます。別の端末・ブラウザとは共有されません。</footer>
     <noscript><p class="message message-error">このアプリを利用するには JavaScript を有効にしてください。</p></noscript>
   </main>

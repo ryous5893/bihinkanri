@@ -4,6 +4,7 @@
   const storage = app.createStorageService();
   const repository = app.createItemRepository(storage);
   const equipmentRepository = app.createEquipmentRepository(storage);
+  const catalogRepository = app.createCatalogRepository(storage);
   const form = document.getElementById("equipment-form");
   const input = document.getElementById("equipment-name");
   const button = document.getElementById("equipment-register-button");
@@ -11,10 +12,13 @@
   let readable = false;
   let tabs;
   const controls = app.createListControls({ repository, equipmentRepository, refresh, run: performOperation, ready: () => readable && !busy, tabs: () => tabs });
+  const management = app.createManagement({ storage, catalogRepository, refresh, run: performOperation, runRecovery: (action) => performOperation(action, true), ready: () => readable && !busy, recoveryReady: () => !busy, afterRestore: () => { readable = true; } });
   tabs = app.createStatusTabs(() => { controls.clearSelection(); controls.render(); });
   async function refresh() {
-    const [items, equipment] = await Promise.all([repository.getAllItems(), equipmentRepository.getAllEquipment()]);
-    controls.update(items, equipment);
+    const [items, rawEquipment, catalog] = await Promise.all([repository.getAllItems(), equipmentRepository.getAllEquipment(), catalogRepository.getCatalog()]);
+    const equipment = app.enrichEquipment(rawEquipment, catalog);
+    controls.update(items, equipment, catalog);
+    management.update(equipment, items, catalog);
   }
   async function initialize() {
     button.disabled = true;
@@ -25,13 +29,13 @@
       const messages = { reserved: "予約を登録しました。", borrowed: "貸出を登録しました。", edited: "予約の変更を保存しました。" };
       if (messages[result]) app.showMessage(messages[result]);
     } catch (error) { app.showMessage(error.message, "error"); }
-    finally { button.disabled = !readable; controls.sync(); }
+    finally { button.disabled = !readable; controls.sync(); management.sync(); }
   }
-  async function performOperation(action) {
-    if (busy || !readable) return;
+  async function performOperation(action, recovery = false) {
+    if (busy || (!readable && !recovery)) return;
     busy = true;
     button.disabled = true;
-    controls.sync();
+    controls.sync(); management.sync();
     const buttons = Array.from(document.querySelectorAll("[data-action]"), (element) => ({ element, disabled: element.disabled }));
     buttons.forEach(({ element }) => { element.disabled = true; });
     try { await action(); }
@@ -40,7 +44,7 @@
       busy = false;
       button.disabled = !readable;
       buttons.forEach(({ element, disabled }) => { element.disabled = disabled; });
-      controls.sync();
+      controls.sync(); management.sync();
     }
   }
   form.addEventListener("submit", (event) => {

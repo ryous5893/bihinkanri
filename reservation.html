@@ -14,6 +14,9 @@
   <script defer src="js/repositories/loanData.js"></script>
   <script defer src="js/repositories/equipmentRepository.js"></script>
   <script defer src="js/repositories/itemRepository.js"></script>
+  <script defer src="js/repositories/catalogRepository.js"></script>
+  <script defer src="js/services/backup.js"></script>
+  <script defer src="js/utils/report.js"></script>
   <script defer src="js/ui/messages.js"></script>
   <script defer src="js/ui/equipmentPicker.js"></script>
   <script defer src="js/ui/form.js"></script>
@@ -32,10 +35,10 @@
         <fieldset class="form-section"><legend>1. 登録方法と備品</legend>
         <div class="field"><label for="registration-type">登録種別</label><select id="registration-type" name="status" aria-describedby="registration-type-error"><option value="reserved">予約する</option><option value="borrowed">今から借りる</option></select><p class="field-error" id="registration-type-error" hidden></p></div>
         <div class="field"><label for="reservation-search">備品名を検索</label><input id="reservation-search" type="search" placeholder="例：PC、ケーブル"><p class="form-note">名前で絞り込み、下の選択欄から追加してください。</p></div>
-        <div class="field"><label for="item-name">備品 <span class="required">必須</span></label><select id="item-name" name="equipmentId" required aria-describedby="item-name-error"></select><p class="field-error" id="item-name-error" hidden></p><p id="selection-count" class="selection-count" aria-live="polite">0件選択中</p><div id="selected-equipment" class="selected-equipment" aria-label="選択した備品"></div><p class="form-note">備品を選ぶたびに追加します。選択を外す場合は備品名の × を押してください。</p><a class="form-note" href="index.html#equipment-section">備品名の登録は一覧ページから</a></div>
+        <div class="search-controls"><div class="field"><label for="reservation-category">カテゴリー</label><select id="reservation-category"><option value="">すべてのカテゴリー</option></select></div><div class="field"><label for="reservation-kind">単品・セットの表示</label><select id="reservation-kind"><option value="all">単品とセット</option><option value="single">単品のみ</option><option value="set">セットのみ</option></select></div></div><div class="field"><label for="item-name">備品 <span class="required">必須</span></label><select id="item-name" name="equipmentId" required aria-describedby="item-name-error"></select><p class="field-error" id="item-name-error" hidden></p><p id="selection-count" class="selection-count" aria-live="polite">0件選択中</p><div id="selected-equipment" class="selected-equipment" aria-label="選択した備品"></div><p class="form-note">備品を選ぶたびに追加します。選択を外す場合は備品名の × を押してください。</p><a class="form-note" href="index.html#equipment-section">備品名の登録は一覧ページから</a></div>
         </fieldset>
         <fieldset class="form-section"><legend>2. 利用者と期間</legend>
-        <div class="field"><label for="borrower-name">借りる人 <span class="required">必須</span></label><input id="borrower-name" name="borrowerName" required autocomplete="name" placeholder="例：山田 太郎" aria-describedby="borrower-name-error"><p class="field-error" id="borrower-name-error" hidden></p></div>
+        <div class="field"><label for="borrower-name">借りる人 <span class="required">必須</span></label><input id="borrower-name" name="borrowerName" list="registered-users" required autocomplete="name" placeholder="例：山田 太郎" aria-describedby="borrower-name-error"><datalist id="registered-users"></datalist><p class="form-note">登録済みの名前を選択できます。名前の登録は一覧・備品管理で行えます。</p><p class="field-error" id="borrower-name-error" hidden></p></div>
         <div class="field"><label for="start-date">利用開始日 <span class="required">必須</span></label><div class="date-field"><input id="start-date" name="startDate" type="date" required aria-describedby="start-date-error"><button class="button calendar-open" type="button" data-calendar-for="start-date" aria-label="利用開始日をカレンダーで選ぶ">カレンダー</button></div><p class="field-error" id="start-date-error" hidden></p></div>
         <div class="field"><label for="due-date">返却予定日 <span class="required">必須</span></label><div class="date-field"><input id="due-date" name="dueDate" type="date" required aria-describedby="due-date-error return-rule"><button class="button calendar-open" type="button" data-calendar-for="due-date" aria-label="返却予定日をカレンダーで選ぶ">カレンダー</button></div><p class="field-error" id="due-date-error" hidden></p><p id="return-rule" class="form-note">基本は当日返却です。翌朝10時までは期限超過の警告を出しません。</p></div>
         </fieldset>

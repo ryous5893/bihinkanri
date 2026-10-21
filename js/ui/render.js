@@ -25,7 +25,7 @@
   app.renderItemList = (items, now = new Date(), status = app.ITEM_STATUS.RESERVED, filters = {}, selected = new Set()) => {
     const today = app.toLocalDate(now);
     const rows = document.createDocumentFragment();
-    const matching = items.filter((item) => app.matchesSearch(filters.equipment || "", item.itemName) && app.matchesSearch(filters.borrower || "", item.borrowerName));
+    const matching = items.filter((item) => app.matchesSearch(filters.equipment || "", item.itemName) && app.matchesSearch(filters.borrower || "", item.borrowerName) && (!filters.category || filters.categoryIds?.has(item.equipmentId)));
     const ordered = matching.filter((item) => item.status === status).sort((left, right) => {
       if (status === app.ITEM_STATUS.RETURNED) return Date.parse(right.returnedAt) - Date.parse(left.returnedAt);
       const overdueOrder = Number(app.isOverdue(right, now)) - Number(app.isOverdue(left, now));
@@ -45,17 +45,22 @@
         dueCell.append(note);
       }
       const nameCell = cell(item.itemName);
-      if (status === app.ITEM_STATUS.RESERVED) {
+      if (status === app.ITEM_STATUS.RESERVED || status === app.ITEM_STATUS.BORROWED) {
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.className = "reservation-checkbox";
-        checkbox.dataset.reservationId = item.id;
-        checkbox.setAttribute("aria-label", `${item.itemName}（${item.borrowerName}）をまとめて貸出の対象にする`);
-        checkbox.disabled = Boolean(app.reservationAvailability(item, items, today));
+        if (status === app.ITEM_STATUS.RESERVED) checkbox.dataset.reservationId = item.id;
+        else checkbox.dataset.loanId = item.id;
+        checkbox.setAttribute("aria-label", `${item.itemName}（${item.borrowerName}）をまとめて${status === app.ITEM_STATUS.BORROWED ? "返却" : "貸出"}の対象にする`);
+        checkbox.disabled = status === app.ITEM_STATUS.RESERVED && Boolean(app.reservationAvailability(item, items, today));
         checkbox.checked = selected.has(item.id);
         nameCell.prepend(checkbox);
       }
-      row.append(nameCell, cell(item.borrowerName), cell(app.formatDate(item.startDate)), dueCell);
+      const startCell = cell(app.formatDate(item.startDate));
+      const time = document.createElement("small"); time.className = "record-time";
+      time.textContent = `${item.borrowedAt ? "貸出開始" : "登録"}：${app.formatDateTime(item.borrowedAt || item.createdAt)}`;
+      startCell.append(time);
+      row.append(nameCell, cell(item.borrowerName), startCell, dueCell);
       const statusCell = cell("");
       const badge = document.createElement("span");
       badge.className = `status-badge status-${overdue ? "overdue" : item.status}`;
@@ -94,9 +99,10 @@
     const view = views[status];
     document.getElementById("list-title").textContent = `${view.label}の備品`;
     document.getElementById("list-description").textContent = view.description;
-    document.getElementById("empty-title").textContent = (filters.equipment?.trim() || filters.borrower?.trim()) ? "検索条件に一致する備品はありません" : `${view.label}の備品はありません`;
-    document.getElementById("empty-description").textContent = (filters.equipment?.trim() || filters.borrower?.trim()) ? "検索語を変更するか、クリアして確認してください。ほかの状態タブも確認できます。" : view.empty;
+    document.getElementById("empty-title").textContent = (filters.equipment?.trim() || filters.borrower?.trim() || filters.category) ? "検索条件に一致する備品はありません" : `${view.label}の備品はありません`;
+    document.getElementById("empty-description").textContent = (filters.equipment?.trim() || filters.borrower?.trim() || filters.category) ? "検索語を変更するか、クリアして確認してください。ほかの状態タブも確認できます。" : view.empty;
     document.getElementById("batch-loan-toolbar").hidden = status !== app.ITEM_STATUS.RESERVED;
+    document.getElementById("batch-return-toolbar").hidden = status !== app.ITEM_STATUS.BORROWED;
     document.getElementById("loan-table").dataset.status = status;
     document.getElementById("returned-at-heading").hidden = status !== app.ITEM_STATUS.RETURNED;
     document.getElementById("action-heading").hidden = status === app.ITEM_STATUS.RETURNED;
@@ -115,20 +121,24 @@
   };
   app.renderEquipment = (equipment, items = [], filters = {}) => {
     const list = document.getElementById("equipment-list");
-    const matches = equipment.filter((entry) => app.matchesSearch(filters.equipment || "", entry.name) && app.matchesSearch(filters.borrower || "", ...items.filter((item) => item.equipmentId === entry.id && item.status === app.ITEM_STATUS.BORROWED).map((item) => item.borrowerName)));
-    const names = matches.map((item) => {
+    const matches = equipment.filter((entry) => app.matchesCatalog(entry, filters.equipment || "", filters.category || "", filters.kind || "all") &&
+      app.matchesSearch(filters.borrower || "", ...items.filter((item) => (entry.isSet ? entry.equipmentIds.includes(item.equipmentId) : item.equipmentId === entry.id) && item.status === app.ITEM_STATUS.BORROWED).map((item) => item.borrowerName)));
+    list.replaceChildren(...matches.map((item) => {
       const entry = document.createElement("li");
-      const borrowers = items.filter((record) => record.equipmentId === item.id && record.status === app.ITEM_STATUS.BORROWED);
-      const name = document.createElement("strong");
-      name.textContent = item.name;
-      const state = document.createElement("span");
-      state.textContent = borrowers.length ? `貸出中：${borrowers.map((record) => record.borrowerName).join("、")}` : "現在の貸出なし";
+      const borrowers = items.filter((record) => (item.isSet ? item.equipmentIds.includes(record.equipmentId) : record.equipmentId === item.id) && record.status === app.ITEM_STATUS.BORROWED);
+      const name = document.createElement("strong"); name.textContent = `${item.isSet ? "【セット】" : ""}${item.name}`;
+      const category = document.createElement("span"); category.textContent = item.category || "カテゴリー未設定";
+      const state = document.createElement("span"); state.textContent = borrowers.length ? `貸出中：${borrowers.map((record) => record.borrowerName).join("、")}` : "現在の貸出なし";
       entry.className = borrowers.length ? "catalog-borrowed" : "catalog-available";
-      entry.append(name, state);
-      return entry;
-    });
-    list.replaceChildren(...names);
+      entry.append(name, category, state);
+      if (item.photo) { const image = document.createElement("img"); image.src = item.photo; image.alt = `${item.name}の写真`; image.className = "equipment-photo"; entry.prepend(image); }
+      if (item.isSet || item.memo) { const note = document.createElement("p"); note.className = "catalog-memo"; note.textContent = item.isSet ? item.members.map((member) => member.name).join("、") : item.memo; entry.append(note); }
+      const button = document.createElement("button"); button.type = "button"; button.className = "button button-secondary";
+      if (item.isSet) { button.dataset.setId = item.id; button.textContent = "セットを編集"; }
+      else { button.dataset.detailId = item.id; button.textContent = "写真・メモ・カテゴリー・履歴"; }
+      entry.append(button); return entry;
+    }));
     document.getElementById("equipment-empty").hidden = matches.length !== 0;
-    document.getElementById("equipment-empty").textContent = equipment.length ? "検索条件に一致する登録備品はありません。" : "備品はまだ登録されていません。";
+    document.getElementById("equipment-empty").textContent = equipment.length ? "検索条件に一致する登録備品・セットはありません。" : "備品はまだ登録されていません。";
   };
 })();

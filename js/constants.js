@@ -5,5 +5,6 @@ window.EquipmentLoans = {
   STORAGE_KEY: "equipment-loan-items",
   EQUIPMENT_STORAGE_KEY: "equipment-loan-equipment",
   SELECTED_TAB_STORAGE_KEY: "equipment-loan-selected-tab",
+  CATALOG_STORAGE_KEY: "equipment-loan-catalog",
   MAX_INPUT_LENGTH: 100,
 };

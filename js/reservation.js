@@ -15,7 +15,11 @@
     button.disabled = true;
     try {
       const equipment = await equipmentRepository.getAllEquipment();
-      loanForm.setEquipment(equipment);
+      const catalog = await app.createCatalogRepository(storage).getCatalog();
+      loanForm.setEquipment(app.enrichEquipment(equipment, catalog), catalog);
+      document.getElementById("registered-users").replaceChildren(...catalog.users.map((name) => {
+        const option = document.createElement("option"); option.value = name; return option;
+      }));
       if (editingId) {
         const item = (await repository.getAllItems()).find((record) => record.id === editingId);
         if (!item || item.status !== app.ITEM_STATUS.RESERVED) throw new Error("編集できる予約が見つかりません。一覧に戻って確認してください。");

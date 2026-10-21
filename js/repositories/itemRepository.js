@@ -65,6 +65,17 @@
       async addItem(input) { return (await addItems([input]))[0]; },
       addItems,
       async startReservations(ids) { return startReservations(ids); },
+      async returnItems(ids) {
+        if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length) throw new Error("返却する貸出を重複なく選択してください。");
+        const items = readItems();
+        const returnedAt = now().toISOString();
+        const updated = new Map(ids.map((id) => {
+          const item = findItem(items, id, app.ITEM_STATUS.BORROWED);
+          return [id, { ...item, status: app.ITEM_STATUS.RETURNED, returnedAt }];
+        }));
+        storage.save(app.STORAGE_KEY, items.map((item) => updated.get(item.id) || item));
+        return Array.from(updated.values());
+      },
       async returnItem(id) {
         const returnedAt = now().toISOString();
         const items = readItems();

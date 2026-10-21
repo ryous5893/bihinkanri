@@ -184,3 +184,25 @@ th { background: #eaf0f6; color: #334e65; font-weight: 700; }
 .page-nav .button-primary { background: var(--brand); color: #fff; border-color: #70b9a9; }
 .page-nav .button-primary:hover { background: #0b4943; }
 @media (max-width: 720px) { .search-controls { flex-direction: column; align-items: stretch; } }
+
+/* ローカル管理機能 */
+.search-controls { flex-wrap: wrap; }
+.search-controls > * { min-width: 0; }
+.search-field select { width: 100%; }
+.record-time { display: block; margin-top: .4rem; color: #536479; font-size: .75rem; white-space: normal; }
+.equipment-photo { display: block; width: 160px; max-width: 100%; height: 110px; object-fit: contain; border-radius: 8px; background: #f3f6fa; }
+.catalog-memo { white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0; }
+.equipment-list li { overflow-wrap: anywhere; }
+.member-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; max-height: 260px; overflow-y: auto; padding: .75rem; }
+.member-options label { display: flex; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
+.member-options input, .batch-toolbar input { width: auto; flex-shrink: 0; }
+#detail-dialog, #restore-dialog { width: min(680px, calc(100% - 2rem)); max-height: 85vh; overflow-y: auto; border: 1px solid #d4dde8; border-radius: 14px; padding: 1.5rem; }
+.history-list section { border-top: 1px solid #d4dde8; padding: 1rem 0; }
+.history-list p { margin: .3rem 0; font-size: .9rem; }
+#backup-file { max-width: 100%; }
+#equipment-list .button { white-space: normal; }
+#detail-memo { width: 100%; }
+#user-list:empty::after { content: "利用者はまだ登録されていません。"; color: #536479; }
+@media (max-width: 600px) { .search-controls .search-field { flex-basis: 100%; } .member-options { grid-template-columns: 1fr; } }
+.management-panel { margin-top: 24px; padding: 26px; }
+.member-options input { min-height: 20px; width: 20px; height: 20px; }
